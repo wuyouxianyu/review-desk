@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>外部接入 · 审阅台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css"><header><div class="bar"><a class="brand" href="/">阅　审阅台</a><a href="/#!ai">AI 工作区</a><a href="/">审核档案</a></div></header><script type="module" src="/shell.mjs"></script><main><small>REVIEW DESK　/　3.0.0-beta.1</small><h1>外部接入</h1><p>让外部工具送来提案，决定留给你。仅供受信任的本机客户端使用。</p><article><h2>01　MCP · 标准输入输出</h2><p>保持本机工作台运行。在客户端添加 stdio 服务，选择 Node.js 24+。以下为当前安装路径，移动目录后请修改。</p><pre>{
+  "mcpServers": {
+    "review-desk": {
+      "command": "node",
+      "args": ["C:/path/to/review-desk/mcp.mjs"]
+    }
+  }
+}</pre><p>连接后试说：「列出审核轮次，告诉我哪些还在等待提交。」</p></article><article><h2>02　REST · v1</h2><p><a href="/openapi.json">查看 OpenAPI 3.1</a>　·　<a href="/api/v1/rounds">查询轮次</a>　·　<a href="/example.json">示例方案</a></p><pre>GET   /api/v1/rounds
+POST  /api/v1/rounds
+GET   /api/v1/rounds/{project}/{revision}
+GET   /api/v1/rounds/{project}/{revision}/document
+GET   /api/v1/rounds/{project}/{revision}/feedback</pre><p>提交提案时使用 JSON 对象，document 为完整方案，可选 carry 为已提交的来源轮次。pending 时不返回票和批注。</p></article><article><h2>03　边界</h2><p>接入方可以查看所有本机审核项目的提案与已提交意见。工具不包括投票、提交意见、改写旧轮次或调用付费模型。没有多用户鉴权，不要共享端口或代理到公网。</p></article></main></html>
