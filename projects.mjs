@@ -20,7 +20,8 @@ async function init(){
  controls(project,call);context(project);await dashboard(project,b);
  for(const k of new Set([project,...b.projects]))$('projects').add(new Option(k,k));$('projects').onchange=()=>location.href='/projects#'+$('projects').value;
  $('ai').href='/#!ai/'+project;put('counts',`${b.turns} 组问答 · ${b.rounds.length} 轮审核 · ${b.jobs.length} 次任务`);
- for(const f of b.files)el('p',f.name+' · '+new Date(f.updated).toLocaleDateString(),$('files'));if(!b.files.length)put('files','暂无资料');
+ link('进入知识库 · 版本与摘要 →','/knowledge?project='+project,$('files'));
+ for(const f of b.files)el('p',f.name+' · '+new Date(f.updated).toLocaleDateString(),$('files'));if(!b.files.length)el('p','暂无资料',$('files'));
  for(const r of b.rounds){const card=el('div','',$('rounds'));const check=b.jobs.some(j=>j.review&&'job-'+j.id===r.revision);link((check?'验收':'方案')+' · '+r.title,'/#'+project+'/'+r.revision,card);el('p',`${r.revision} · ${r.selected}/${r.total} · ${r.submitted?'已提交':'待审核'}`,card);if(r.submitted)el('button',check?'查看返工范围':'生成派工单',card).onclick=()=>{location.hash=project+'/'+r.revision;if(revision===r.revision)preview(revision).catch(fail)};el('hr','',card)}
  if(!b.rounds.length)put('rounds','还没有方案，先去审核档案打开示例或从 AI 工作区生成。');
  for(const j of b.jobs){const card=el('div','',$('jobs'));link(`${new Date(j.start).toLocaleString()} · ${j.review?'已转验收':states[j.state]} · ${j.id.slice(0,8)}`,'/tasks#'+j.id,card);el('p','来源：'+(j.source||'独立任务')+(j.parent?' · 上游 '+j.parent.slice(0,8):''),card);if(j.issues.length){const d=el('details','',card);el('summary','问题清单 · '+j.issues.length,d);for(const x of j.issues)el('p',x,d)}if(j.review)link('查看验收 →','/#'+project+'/job-'+j.id,card);el('hr','',card)}

@@ -10,10 +10,10 @@ const here=fileURLToPath(new URL('.',import.meta.url));
 function approved(path,folder=false){
  try{if(!path||!isAbsolute(path))return;const p=realpathSync(path);if(folder?statSync(p).isDirectory():statSync(p).isFile()&&(process.platform!=='win32'||/\.exe$/i.test(p)))return p}catch{}
 }
-export function dispatch({db,fail,transaction,create,testDir,lookup,list}){
+export function dispatch({db,fail,transaction,create,testDir,lookup,list,meter,notify}){
  const isolated=testDir&&!globalThis[Symbol.for('desk.fixture')];
- const roots=isolated?[]:[...new Set((process.env.DESK30_ROOTS||'').split(delimiter).map(x=>approved(x,true)).filter(Boolean))];
- const adapters={demo:[process.execPath,[join(here,'demo-worker.mjs')]],codex:[approved(process.env.DESK30_CODEX),['exec','--sandbox','read-only','--skip-git-repo-check','--ephemeral','-']],claude:[approved(process.env.DESK30_CLAUDE),['-p','--tools','','--permission-mode','dontAsk','--no-session-persistence','--output-format','text']]};
+ const roots=isolated?[]:[...new Set((process.env.DESK33_ROOTS||'').split(delimiter).map(x=>approved(x,true)).filter(Boolean))];
+ const adapters={demo:[process.execPath,[join(here,'demo-worker.mjs')]],codex:[approved(process.env.DESK33_CODEX),['exec','--sandbox','read-only','--skip-git-repo-check','--ephemeral','-']],claude:[approved(process.env.DESK33_CLAUDE),['-p','--tools','','--permission-mode','dontAsk','--no-session-persistence','--output-format','text']]};
  const engines=Object.keys(adapters).filter(k=>k==='demo'||(!isolated&&roots.length&&adapters[k][0]));
  db.exec('CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, record TEXT NOT NULL)');
  const flow=workflow({db,fail,lookup,list});
@@ -26,7 +26,7 @@ export function dispatch({db,fail,transaction,create,testDir,lookup,list}){
  function launch(spec,parent,ticket){
   let plan;
   if(spec.source){
-    plan=flow.scope(spec.project,spec.source,parent);
+    plan=flow.scope(spec.project,spec.source,parent,ticket?spec.graph??null:null,ticket?spec.item??null:null);
     if(!plan.lines.length)fail(409,'没有可派发条目');
     if(spec.prompt!==plan.prompt||spec.criteria!==plan.criteria)fail(409,'要求必须与已提交决定一致，请重新预览');
   }else if(valid(spec.project)&&flow.hasPlan(spec.project))fail(409,'此项目有审核方案，请从项目中心按已提交范围派发');
@@ -36,9 +36,11 @@ export function dispatch({db,fail,transaction,create,testDir,lookup,list}){
   if(mask(prompt+criteria)!==prompt+criteria)fail(400,'请先删除疑似敏感信息');
   const demo=engine==='demo';if(demo?root!=='demo':!roots.includes(root)||approved(root,true)!==root)fail(400,'目录不在已授权清单');
   const [exe,args]=adapters[engine];if(!demo&&approved(exe)!==exe)fail(409,'执行器路径已变化');
-  const j={ticket,source:plan?.source,baseline:plan?.baseline,fixed:plan?.fixed,previous:plan?.previous,scopeIds:plan?.lines.map(x=>x.id),kind:plan?.kind,id:randomUUID(),engine,root,project,prompt,criteria,timeout,parent,state:'running',start:now(),log:'',output:''};save(j);
+  const j={ticket,graph:ticket?spec.graph:undefined,item:ticket?spec.item:undefined,source:plan?.source,baseline:plan?.baseline,fixed:plan?.fixed,previous:plan?.previous,scopeIds:plan?.lines.map(x=>x.id),kind:plan?.kind,id:randomUUID(),engine,root,project,prompt,criteria,timeout,parent,state:'running',start:now(),log:'',output:''};
+  const attempt=demo?null:meter.begin({project,mode:'cli',supplier:'external',provider:'外部执行器',model:engine,protocol:'cli',job:j.id});
+  save(j);
   const env={};for(const k of ['PATH','SystemRoot','WINDIR','HOME','USERPROFILE','APPDATA','LOCALAPPDATA','TEMP','TMP','LANG'])if(process.env[k])env[k]=process.env[k];
-  let child;try{child=spawn(exe,args,{shell:false,cwd:demo?here:root,windowsHide:true,env,stdio:'pipe'})}catch{j.state='failed';j.end=now();j.log='无法启动进程';save(j);return {id:j.id}}
+  let child;try{child=spawn(exe,args,{shell:false,cwd:demo?here:root,windowsHide:true,env,stdio:'pipe'})}catch{j.state='failed';j.end=now();j.log='无法启动进程';save(j);attempt?.end('failed',{input:0,output:0,total:0});return {id:j.id}}
   let reason='',out='',err='',timer,finished=false;
   function stop(why){
    if(reason||finished)return;reason=why;j.state='stopping';save(j);
@@ -48,7 +50,7 @@ export function dispatch({db,fail,transaction,create,testDir,lookup,list}){
     killer.on('error',()=>child.kill());killer.on('exit',code=>{if(code)child.kill()});
    }else child.kill('SIGKILL');
   }
-  active={id:j.id,stop};timer=setTimeout(()=>stop('timeout'),timeout*1000);
+  active={id:j.id,project,stop};timer=setTimeout(()=>stop('timeout'),timeout*1000);
   const snapshot=()=>{j.output=mask(out);j.log=mask(err);save(j)};
   for(const [s,isOut] of [[child.stdout,true],[child.stderr,false]])s.setEncoding('utf8').on('data',t=>{
    if(finished||reason)return;
@@ -57,7 +59,7 @@ export function dispatch({db,fail,transaction,create,testDir,lookup,list}){
    snapshot();
   });
   child.stdin.on('error',()=>{});child.on('error',()=>{err+='\n进程启动失败，请检查本地配置。'});
-  child.on('close',code=>{finished=true;clearTimeout(timer);j.end=now();j.code=code;j.state=reason||(code===0&&out.trim()?'finished':'failed');snapshot();active=null});
+  child.on('close',code=>{finished=true;clearTimeout(timer);j.end=now();j.code=code;j.state=reason||(code===0&&out.trim()?'finished':'failed');snapshot();active=null;try{attempt?.end(j.state==='finished'?'ok':j.state)}finally{route.closed(j)}});
   child.stdin.end(`仅做只读分析，不修改文件，不执行外部操作。区分实测和推测，按验收点给出依据及未知项。\n任务：${prompt}\n验收点：${criteria}\n`);
   return {id:j.id};
  }
@@ -84,5 +86,6 @@ export function dispatch({db,fail,transaction,create,testDir,lookup,list}){
    j.review=create({document,...(rework?{carry:j.source}:{})}).url;save(j);return {url:j.review};
   });
  }
- return delivery({handle,launch,flow,read,recover,db,lookup,fail,active:()=>active,engines,roots});
+ const route=delivery({handle,launch,flow,read,recover,db,lookup,fail,active:()=>active,engines,roots,meter,transaction,notify});
+ return route;
 }

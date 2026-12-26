@@ -1,6 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {setTimeout as sleep} from 'node:timers/promises';
-const port=Number(process.env.DESK30_PORT||17330);
+const port=Number(process.env.DESK33_PORT||17333);
 const base=`http://127.0.0.1:${port}`;
 const usage=`node cli.mjs push 文件.json [--carry 来源轮次]
 node cli.mjs read 项目 轮次

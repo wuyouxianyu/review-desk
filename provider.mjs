@@ -45,13 +45,14 @@ export async function listModels(base,key){
 }
 export const validModel=s=>typeof s==='string'&&/^[^\s\p{Cc}\p{Cf}]{1,256}$/u.test(s);
 export const endpoint=(base,protocol)=>base+(protocol==='chat'?'/chat/completions':'/responses');
-export async function complete(profile,key,messages,signal,emit){
+export async function complete(profile,key,messages,signal,emit,meter){
   const chat=profile.protocol==='chat';
   const body={model:profile.model,stream:true,...(chat?{messages,stream_options:{include_usage:true}}:{input:messages,store:false})};
+  if(meter?.outputCap!=null)body[chat?'max_completion_tokens':'max_output_tokens']=meter.outputCap;
   const response=await fetch(profile.endpoint,{method:'POST',signal,redirect:'manual',
     headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify(body)});
   await check(response);
-  let text='',sent=0,done=false,usage=null,size=0;
+  let text='',sent=0,done=false,usage=null,size=0,truncated=false;
   function append(delta){
     if(typeof delta!=='string')problem('响应文本类型异常');
     text+=delta;
@@ -64,16 +65,19 @@ export async function complete(profile,key,messages,signal,emit){
   function consume(data,stream){
     if(data==='[DONE]'&&chat){done=true;return}
     const event=JSON.parse(data);
-    if(event.error||event.response?.error||['error','response.failed'].includes(event.type))problem(classify(200,event.response||event));
-    if(event.type==='response.incomplete')problem('模型响应截断');
     const r=event.response||event;
     if(r.usage){
       const count=n=>Number.isSafeInteger(n)&&n>=0?n:null;
       usage={input:count(r.usage.input_tokens??r.usage.prompt_tokens),output:count(r.usage.output_tokens??r.usage.completion_tokens),total:count(r.usage.total_tokens)};
+      meter?.onUsage(usage);
     }
+    if(event.error||event.response?.error||['error','response.failed'].includes(event.type))problem(classify(200,event.response||event));
+    if(event.type==='response.incomplete')problem('模型响应截断');
     if(chat){
       const c=event.choices?.[0];
-      if(c?.finish_reason&&c.finish_reason!=='stop')problem('生成未正常结束，请缩短材料或检查模型限制');
+      // Chat SSE sends the usage chunk *after* a length stop. Drain it before reporting failure.
+      if(c?.finish_reason&&c.finish_reason!=='stop')truncated=true;
+      if(truncated)return;
       append((stream?c?.delta:c?.message)?.content??'');
       if(!stream)done=true;
     }else if(event.type==='response.output_text.delta')append(event.delta);
@@ -98,6 +102,7 @@ export async function complete(profile,key,messages,signal,emit){
     if(done)break;
   }
   if(!stream)consume(buffer,false);
+  if(truncated)problem('生成未正常结束，请缩短材料或检查模型限制');
   if(!done||!text.trim())problem('没有收到完整文本或结束事件，请核对协议及流式支持');
   if(sent<text.length)emit(text.slice(sent));
   return {text,usage};

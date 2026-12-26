@@ -7,7 +7,7 @@ os.mkdir(d)
 base='http://127.0.0.1:19331'
 headers={'Origin':base,'X-Review-Desk':'1'}
 def start():
- p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK30_TEST_DIR=d,DESK30_PORT='19331'),stdout=subprocess.PIPE)
+ p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK33_TEST_DIR=d,DESK33_PORT='19331'),stdout=subprocess.PIPE)
  assert p.stdout.readline()
  return p
 p=start()

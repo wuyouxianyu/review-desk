@@ -1,0 +1,2 @@
+# Keep Windows batch bytes identical in Git blobs, checkouts and source archives.
+/start.cmd -text

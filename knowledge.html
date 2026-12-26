@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>项目知识库 · Review Desk</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/knowledge.css"></head>
+<body class="kb-page"><header></header><main>
+<div class="heading"><div><small>REVIEW DESK　/　3.3.0-BETA.1</small><h1>项目知识库</h1></div><div class="kb-row"><select aria-label="项目" id="scope"></select><button id="newProject">新项目</button><a class="launch" id="toAI">去 AI 工作区引用 →</a></div></div>
+<p id="notice" role="status" hidden></p>
+<section class="kb-stats" aria-label="知识库概览" id="stats"></section>
+<div class="kb-grid">
+<article class="kb-aside"><h2>项目资料</h2>
+<form class="kb-row" id="searchForm"><input id="query" type="search" placeholder="搜索名称、原文、摘要" maxlength="120" aria-label="知识库关键词"><button>搜索</button></form>
+<div class="kb-row"><button class="primary" id="add">＋ 新资料</button><button id="importFile">导入文件</button><input hidden type="file" id="upload" accept=".txt,.md,.json"></div>
+<div id="sources"></div><p class="kb-hint">仅搜索当前项目。归档材料与最新已提交方案中的固定前提、保留项、明确另案会出现在这里。</p>
+</article>
+<article id="reader">
+<section id="empty"><small>本地保存　/　按需引用</small><h2>从一份经常用的资料开始</h2><p>写下项目约束，或导入 TXT、Markdown、JSON。归档后可以逐段确认摘要。下次修订时，改动的段落用新原文，没变的段落沿用摘要。</p>
+<div class="kb-guide"><div><b>01　整理来源</b>段落用空行分开，保留原文和版本。</div><div><b>02　确认要点</b>只缩短你确认过的内容。</div><div><b>03　预览后引用</b>先看本次发送内容，再决定是否调用模型。</div></div>
+<button class="primary" id="first">新建第一份资料</button> <button id="sample">试填示例</button><p class="kb-hint">示例只填入编辑框，不会自动保存。知识库本身不调用模型。</p></section>
+<section id="view" hidden><div class="kb-row spread"><h2 id="title"></h2><div class="kb-row"><select id="versions" aria-label="历史版本"></select><button id="edit">修订资料</button></div></div>
+<p class="kb-hint" id="revisionInfo"></p><div id="delta"></div><div id="blocks"></div><button id="more" hidden>查看更多片段</button></section>
+<form id="editor" hidden><h2 id="editTitle">新建资料</h2><label>资料名称<input required maxlength="180" id="name" placeholder="例如：发布流程.md"></label><label>正文<textarea rows="14" required maxlength="500000" id="text" placeholder="输入资料。段落间留一个空行，可用 # 作为章节标题。"></textarea></label><p class="kb-hint">明文保存在本机，不要填入密钥。更新会保留所有旧版本。知识库不会跟踪磁盘上的文件变更。</p><div class="kb-row"><button class="primary" id="save">保存到知识库</button><button type="button" id="cancel">取消</button></div></form>
+</article></div>
+<article id="recent"><div class="kb-row spread"><h2>引用快照</h2><span class="kb-hint">最近 12 次成功引用 · 不含普通附件和历史对话</span></div><div id="snapshots"></div></article>
+</main><script type="module" src="/knowledge-ui.mjs"></script></body></html>

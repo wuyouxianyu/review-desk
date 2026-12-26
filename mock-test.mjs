@@ -48,7 +48,7 @@ async function run(data){
 }
 mkdirSync(dir);
 mock.listen(0,'127.0.0.1');await once(mock,'listening');
-const service=spawn(process.execPath,['server.mjs'],{env:{...process.env,DESK30_PORT:'19322',DESK30_TEST_DIR:dir},stdio:['ignore','pipe','pipe']});
+const service=spawn(process.execPath,['server.mjs'],{env:{...process.env,DESK33_PORT:'19322',DESK33_TEST_DIR:dir},stdio:['ignore','pipe','pipe']});
 let logs='';for(const pipe of [service.stdout,service.stderr])pipe.on('data',s=>logs+=s);
 try{
   await Promise.race([once(service.stdout,'data'),once(service,'exit').then(()=>{throw Error('启动失败')})]);

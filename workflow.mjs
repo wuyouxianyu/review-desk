@@ -7,21 +7,34 @@ export function workflow({db,fail,lookup,list}){
  db.exec('CREATE TABLE IF NOT EXISTS materials (project TEXT, name TEXT, content TEXT, updated TEXT, PRIMARY KEY(project,name))');
  const jobs=p=>db.prepare("SELECT record FROM jobs WHERE json_extract(record,'$.project')=? ORDER BY rowid DESC").all(p).map(r=>JSON.parse(r.record));
  const docs=p=>db.prepare('SELECT name,content AS text,updated FROM materials WHERE project=? ORDER BY updated DESC').all(p);
- function scope(project,source,retry){
+ function scope(project,source,retry,graph=null,item=null){
   if(!valid(project)||!valid(source))fail(400,'项目或版本无效');
   const row=lookup(project,source);if(!row.snapshot)fail(409,'先提交审核意见');
   const review=createReview(JSON.parse(row.document)),a=JSON.parse(row.snapshot).entries;
-  const history=jobs(project),parent=history.find(j=>j.review&&'job-'+j.id===source);
-  const kind=parent?'rework':'plan';const latest=history.find(j=>j.source===source);
+  const prior=source.startsWith('job-')&&db.prepare('SELECT record FROM jobs WHERE id=?').get(source.slice(4));
+  const job=prior&&JSON.parse(prior.record),parent=job?.project===project&&job.review?job:null;
+  const kind=parent?'rework':'plan';
+  if(parent?.graph&&parent.graph!==graph)fail(409,'该验收属于编排计划，不能手动绕过依赖');
+  if(graph&&parent&&(parent.graph!==graph||item&&parent.item!==item))fail(409,'返工节点不符');
+  if(!parent){
+    const priorPlan=db.prepare('SELECT id FROM dag33_plans WHERE project=? AND source=?').get(project,source);
+    if((priorPlan?.id??null)!==graph)fail(409,'该版本属于编排计划，请核对节点授权');
+  }
+  const previous=db.prepare(`SELECT record FROM jobs WHERE json_extract(record,'$.project')=? AND json_extract(record,'$.source')=?
+    AND (? IS NULL OR json_extract(record,'$.graph') IS NOT ? OR json_extract(record,'$.item')=?) ORDER BY rowid DESC LIMIT 1`).get(project,source,graph,graph,item);
+  const latest=previous&&JSON.parse(previous.record);
   if(latest&&(!reasons[latest.state]||(retry&&latest.id!==retry)))fail(409,'该版本已派工，请查看最新任务或验收轮次');
-  if(!parent){const revisions=db.prepare('SELECT revision FROM rounds WHERE project=? AND submitted IS NOT NULL ORDER BY id DESC').all(project);const newest=revisions.find(x=>!history.some(j=>j.review&&x.revision==='job-'+j.id));if(newest?.revision!==source)fail(409,'已有更新的已提交方案，仅可从最新方案派发')}
-  if(parent?.baseline){const newer=db.prepare('SELECT revision FROM rounds WHERE project=? AND id>(SELECT id FROM rounds WHERE project=? AND revision=?) AND submitted IS NOT NULL').all(project,project,parent.baseline);if(newer.some(x=>!history.some(j=>j.review&&x.revision==='job-'+j.id)))fail(409,'原方案已有新版本，请重新核对执行范围')}
+  const newest=db.prepare(`SELECT revision FROM rounds r WHERE r.project=? AND r.submitted IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.id=substr(r.revision,5) AND r.revision='job-'||j.id AND json_extract(j.record,'$.project')=r.project AND json_extract(j.record,'$.review') IS NOT NULL)
+    ORDER BY r.id DESC LIMIT 1`).get(project);
+  if((!parent&&newest?.revision!==source)||(parent?.baseline&&newest?.revision!==parent.baseline))fail(409,'已有更新的已提交方案，仅可从最新方案派发');
   const lines=[],excluded=[],passed=[];
   for(const id of review.ids){
-   const item=review.item(id),v=a[id]?.v,note=a[id]?.note||'';
+   if(graph&&!parent&&id!==item)continue;
+   const q=review.item(id),v=a[id]?.v,note=a[id]?.note||'';
    if(parent&&v==='keep'){passed.push(id);continue}
    if(parent?!['change','no'].includes(v):!['keep','alt'].includes(v)){excluded.push(id);continue}
-   const content=parent?item.title:(v==='alt'?item.alternative:item.proposal);
+   const content=parent?q.title:(v==='alt'?q.alternative:q.proposal);
    lines.push({id,text:`[${id}] ${clean(content)}${note?' ｜ 人工批注：'+clean(note):''}`});
   }
   const criteria=lines.map(x=>x.text).join('\n');

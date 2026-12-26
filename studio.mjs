@@ -1,3 +1,4 @@
+import {knowledgePicker} from './knowledge-picker.mjs';
 export async function studio({$,api,esc,main}){
   const [,project='work',source]=location.hash.split('/');
   const call=(action,data)=>api('/api/ai/'+action,data);
@@ -17,9 +18,11 @@ export async function studio({$,api,esc,main}){
   </article><section><article class="canvas">
     <div class="pair"><select aria-label="当前模型" id="models"></select><button id="config">模型设置</button><button id="test">连接测试</button></div>
     <div class="muted" id="target"></div>
+    <p class="muted"><span id="balance"></span>　<a target="_blank" rel="noopener" href="/insights?project=${esc(project)}">预算与单价 ↗</a></p>
     <div id="history"></div>
     <div class="pair"><select id="mode" aria-label="任务"><option value="chat">讨论方案</option><option value="generate">生成全案与分批审核</option><option value="revise" ${submitted.length?'':'disabled'}>按已提交反馈修订</option></select><label id="origin">继承自<select id="from">${submitted.map(r=>`<option>${r.revision}</option>`).join('')}</select></label><label id="revision">新轮次<input id="rev" value="r${revision}"></label></div>
     <textarea id="prompt" rows="4" placeholder="描述你希望讨论的方案，或切换为生成全案…"></textarea>
+    <details id="kbPicker"></details>
     <label><input id="past" type="checkbox"> 附带本项目全部历史问答（<b id="count"></b> 组，可能含旧材料）</label>
     <p id="manifest" class="alt"></p><div class="tools"><button class="primary" id="run">确认并发送 ↗</button><button id="stop" hidden>■ 停止</button><span id="info" role="status"></span></div>
     <pre id="stream" hidden></pre><div id="preview" hidden><h2 id="title"></h2><p id="lead"></p><button class="primary" id="create">确认创建并进入审核 →</button><button id="discard">放弃预览</button></div>
@@ -40,22 +43,29 @@ export async function studio({$,api,esc,main}){
   <p class="muted" id="diagnosis"></p><div class="tools"><button class="primary" id="save">保存并切换</button><button id="remove">删除模型</button></div></fieldset><p class="warn" role="status" id="issue"></p></dialog>`;
   const value=s=>$(s).value,put=(s,t)=>$(s).textContent=t;
   const info=t=>put('#info',t),dialog=$('dialog');
+  const picker=knowledgePicker({root:$('#kbPicker'),project,api,changed:manifest});
   const files=[];
   const chosen=()=>files.filter((_,i)=>$('#f'+i)?.checked);
   const model=()=>state.profiles.find(x=>x.id===value('#models'));
   const editing=()=>state.profiles.find(x=>x.id===value('#edit'));
   const label=m=>`${m.name} · ${m.model} / ${m.protocol} · ${m.hasKey?'内存密钥':'无密钥'}\n${m.endpoint}`;
-  const metrics=t=>`${t.ms} ms · ${t.usage?`输入 ${t.usage.input??'—'} / 输出 ${t.usage.output??'—'} / 总计 ${t.usage.total??'—'} tokens`:'未返回用量'}`;
+  const metrics=t=>`${t.ms} ms · ${t.usage?`输入 ${t.usage.input??'—'} / 输出 ${t.usage.output??'—'} / 总计 ${t.usage.total??'—'} tokens`:'未返回用量'} · ${t.cny==null?'未计价':'估算 ¥'+Number(t.cny).toLocaleString('zh-CN',{maximumFractionDigits:8})}`;
+  const balance=b=>put('#balance', '已知 '+b.used.toLocaleString()+' Token · '+(b.cap==null?'不限累计用量':b.unknown?'待核账，暂停发送':'可用 '+b.remaining.toLocaleString())+(b.maxOutput==null?'':' · 单次输出 ≤ '+b.maxOutput)+(b.unknown?' · '+b.unknown+' 笔用量未知':''));
+  balance(state.budget);
+  async function updateBalance(){
+    try{balance(await api('/internal/insights',{action:'balance',project}))}catch{if($('#balance'))put('#balance','用量暂不可用')}
+  }
+  window.addEventListener('focus',updateBalance);
   function history(){
     put('#count',state.history.length);
-    $('#history').innerHTML=state.history.map(t=>`<div class="turn"><p>${esc(t.prompt)}</p><small>${esc(t.model)}</small> <span>${new Date(t.time).toLocaleString()} · ${metrics(t)}</span>${t.mode==='chat'?`<p>${esc(t.text)}</p>`:`<details><summary>查看方案 JSON</summary><pre>${esc(t.text)}</pre></details>`}</div>`).join('')||'<div class="welcome"><small>从一个问题开始</small><h2>先讨论，再把分歧拆成可审核的选择。</h2>设置模型 → 选材料 → 生成全案 → 人工提交 → 按反馈修订</div>';
+    $('#history').innerHTML=state.history.map(t=>`<div class="turn"><p>${esc(t.prompt)}</p><small>${esc(t.model)}</small> <span>${new Date(t.time).toLocaleString()} · ${esc(metrics(t))}</span>${t.reference?`<div class="kb-hint">引用 ${esc(t.reference.count)} 段 · ${esc(t.reference.sources.map(d=>d.name+' / '+d.version).join('、'))} · 减少 ${esc(t.reference.avoidedBytes)} B</div>`:''}${t.mode==='chat'?`<p>${esc(t.text)}</p>`:`<details><summary>查看方案 JSON</summary><pre>${esc(t.text)}</pre></details>`}</div>`).join('')||'<div class="welcome"><small>从一个问题开始</small><h2>先讨论，再把分歧拆成可审核的选择。</h2>设置模型 → 选材料 → 生成全案 → 人工提交 → 按反馈修订</div>';
     $('#history').scrollTop=$('#history').scrollHeight;
   }
   function manifest(){
     const m=model(),mode=value('#mode');
     $('#origin').hidden=mode!=='revise';$('#revision').hidden=mode==='chat';
     put('#target',m?label(m):'还没有模型。打开「模型设置」添加，或返回审核档案试用中文示例。');
-    put('#manifest',`将发送：项目 ${project}、项目指令、本次问题、${$('#past').checked?'全部历史问答':'不含历史'}、${chosen().map(x=>x.name).join(' / ')||'无附件'}`+(mode==='revise'?`、${value('#from')} 全案与已提交意见（含批注）`:'')+(mode!=='chat'?`。新轮次：${value('#rev')}`:''));
+    put('#manifest',`将发送：项目 ${project}、项目指令、本次问题、${$('#past').checked?'全部历史问答':'不含历史'}、${chosen().map(x=>x.name).join(' / ')||'无附件'}`+picker.label()+(mode==='revise'?`、${value('#from')} 全案与已提交意见（含批注）`:'')+(mode!=='chat'?`。新轮次：${value('#rev')}`:''));
   }
   function options(active){
     const html=state.profiles.map(m=>`<option value="${m.id}">${esc(m.provider)} / ${esc(m.name)} · ${esc(m.model)}</option>`).join('');
@@ -127,7 +137,7 @@ export async function studio({$,api,esc,main}){
       if(ids.length&&!ids.includes(mid)&&!confirm('该 ID 不在返回列表中。确定使用手填 ID？'))return;
       if(action==='probe'){
         if(!confirm(p.base+' · '+mid+'\n最多 2 次可能计费的推理请求，分别测试 Chat 和 Responses，最多 1 次请求，仅发送「只回复 OK」。继续？'))return;
-        put('#diagnosis','正在检测…');const {results}=await call('probe',{...vendor,model:mid,confirmed:true});
+        put('#diagnosis','正在检测…');const {results}=await call('probe',{...vendor,model:mid,project,confirmed:true});updateBalance();
         const ok=results.filter(r=>r.ok);if(ok.length===1)$('#protocol').value=ok[0].protocol;
         return put('#diagnosis',results.map(r=>r.protocol+'：'+(r.ok?'通过':r.error)).join(' ｜ ')+(ok.length?'。已选可用协议，保存后生效。':'。未确认可用协议，保留原选择。'));
       }
@@ -184,14 +194,16 @@ export async function studio({$,api,esc,main}){
     if(!m)return $('#config').click();
     if(!test&&state.rules!==value('#rules'))return info('请先保存项目指令');
     if(!test&&!value('#prompt').trim())return info('请先写下本次要求');
+    let knowledge;
+    if(!test){try{knowledge=picker.value()}catch(e){return info(e.message)}}
     if(candidate&&!confirm('新请求会关闭当前预览，继续？'))return;
     if(!confirm(label(m)+'\n\n'+(test?'仅发送「只回复 OK」，可能产生费用。':$('#manifest').textContent)+'\n确认发送？'))return;
-    const request={id:m.id,stamp:m.stamp,supplier:m.supplier,providerStamp:m.providerStamp,confirmed:test,mode,...(test?{}:{project,version:state.version,files:chosen(),history:$('#past').checked?state.history.length:0,prompt:value('#prompt'),revision:value('#rev'),from:value('#from')})};
+    const request={id:m.id,stamp:m.stamp,supplier:m.supplier,providerStamp:m.providerStamp,confirmed:test,mode,project,...(test?{}:{knowledge,version:state.version,files:chosen(),history:$('#past').checked?state.history.length:0,prompt:value('#prompt'),revision:value('#rev'),from:value('#from')})};
     controller=new AbortController();busy(true);candidate=null;$('#preview').hidden=true;
     const output=$('#stream');output.hidden=test;output.textContent='';info('连接中…');
     try{
       const response=await fetch('/api/ai/run',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Desk':'1'},body:JSON.stringify(request),signal:controller.signal});
-      if(!response.ok)throw Error((await response.json()).error);
+      if(!response.ok){const {error}=await response.json();if(knowledge&&response.status===409&&error.includes('预览'))picker.invalidate();throw Error(error)}
       let buffer='',final;
       for await(const chunk of response.body.pipeThrough(new TextDecoderStream())){
         const lines=(buffer+chunk).split('\n');buffer=lines.pop();
@@ -207,6 +219,7 @@ export async function studio({$,api,esc,main}){
       if(!final)throw Error('连接中断，请重试');
       info((test?'连接正常 · ':'已完成 · ')+metrics(final));
       if(!test){
+        if(knowledge)picker.clear();
         state.history.push({prompt:request.prompt,text:output.textContent,model:m.model,mode,time:Date.now(),...final});history();$('#prompt').value='';
         if(final.document){
           const d=final.document;
@@ -216,7 +229,7 @@ export async function studio({$,api,esc,main}){
         }else output.hidden=true;
       }
     }catch(e){info(controller.signal.aborted?'已停止，未创建审核轮次':e.message);if(controller.signal.aborted)output.hidden=true}
-    finally{controller=null;busy(false)}
+    finally{controller=null;busy(false);updateBalance()}
   }
   $('#test').onclick=()=>run('test');$('#run').onclick=()=>run(value('#mode'));
 }

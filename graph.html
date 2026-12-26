@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>任务编排 · 审阅台</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/graph.css">
+<script type="module" src="/graph-ui.mjs"></script>
+</head>
+<body>
+<header><span id="status" role="status"></span></header>
+<main>
+ <div class="heading">
+  <div><small>REVIEW DESK　/　执行计划</small><h1>任务编排</h1>单槽执行 · 前置任务全部通过人工验收后，才放行下游。</div>
+  <a href="#monitor">查看计划 ↓</a>
+ </div>
+ <form id="switcher">
+  <label>已有项目<select id="projects"><option value="">手填项目 ID</option></select></label>
+  <label>项目 ID<input id="project" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" title="字母或数字开头，可含下划线和短横线"></label>
+  <button id="load">打开项目</button><a id="archive" href="/">审核档案 ↗</a>
+ </form>
+ <div role="alert" id="boardError"></div>
+ <article class="intro">
+  <small>01　最新可派发方案</small><h2 id="source">正在读取项目…</h2>
+  <div id="hint" class="muted"></div>
+  <div id="stale" hidden>方案或执行环境已更新。已保留当前草稿，请载入最新配置后重新预览。 <button id="reload">载入最新配置</button></div>
+  <div id="empty" hidden><p>前往审核档案，导入方案或点击「打开中文示例」，确认所需条目并提交，再回到对应项目编排。</p><a class="launch" id="example" href="/">去审核档案 · 打开中文示例 →</a></div>
+  <details id="scope" hidden><summary>查看任务要求、批注与排除项</summary><div id="brief"></div></details>
+ </article>
+ <form id="editor" hidden>
+  <fieldset id="controls">
+   <div class="split">
+    <article><small>02　节点配置</small><h2>前置与独占资源</h2>
+     <p>展开节点，可勾选多个前置。资源名可留空，例如 build-output；限中英文、数字、点、下划线和短横线，最多 48 字。开工后独占至终态，含等待验收期间。</p>
+     <div id="nodes"></div>
+    </article>
+    <article><small>03　执行设置</small><h2>运行边界</h2>
+     <label>执行引擎<select id="engine" required></select></label>
+     <label>工程目录<select id="root" required></select></label>
+     <p id="risk"></p>
+     <div class="fields">
+      <label>延迟（秒）<input id="delay" type="number" min="0" max="86400" value="0" required>0–86400</label>
+      <label>超时（秒）<input id="timeout" type="number" min="1" max="1800" value="300" required>1–1800</label>
+      <label>节点返工<select id="limit"><option value="0">不返工</option><option value="1">最多 1 次</option><option value="2">最多 2 次</option></select></label>
+     </div>
+    </article>
+   </div>
+  </fieldset>
+ </form>
+ <article id="drawing" hidden>
+  <div class="between"><div><small id="mapLabel"></small><h2 id="mapTitle"></h2></div><span id="count"></span></div>
+  <p id="cycle" role="alert"></p><div id="dag" class="dag"></div>
+  <div id="actions" class="between" hidden><span id="validity" role="status"></span><button class="primary" id="preview" form="editor">预览计划 →</button></div>
+  <div id="issue" role="alert"></div>
+ </article>
+ <article id="previewCard" hidden tabindex="-1">
+  <small>05　授权前核对</small><h2>计划预览 · 尚未派发</h2>
+  <div id="summary"></div>
+  <p class="detail">授权包括自动创建验收任务及所选次数内的返工。执行完成不代表验收通过；请人工核对产物、日志与证据，确认通过才放行下游。撤销不回滚已发生的修改或费用。</p>
+  <label class="check"><input type="checkbox" id="confirmed">我已核对范围、资源、费用风险与验收边界，同意本次执行及上述授权。</label>
+  <button class="primary" id="schedule" disabled>确认授权并创建计划</button><div id="scheduleError" role="alert"></div>
+ </article>
+ <article id="monitor">
+  <div class="between"><div><small>运行记录　/　当前及最近</small><h2>计划监视</h2></div><span id="stats"></span></div>
+  <div id="locks"></div><div class="between" id="picker" hidden><label>选择计划<select id="graphs"></select></label><button id="cancelGraph" class="danger">撤销整图</button></div>
+  <p id="progress"></p><div id="notice" role="status"></div><div id="monitorError" role="alert"></div>
+  <div id="liveDag" class="dag"></div>
+ </article>
+</main>
+</body>
+</html>

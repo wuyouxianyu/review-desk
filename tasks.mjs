@@ -12,9 +12,10 @@ function dirs(){const demo=val('engine')==='demo';el('root').replaceChildren(...
 function draw(j){
  context(j.project);const changed=current?.id!==j.id;current=j;el('empty').hidden=true;el('detail').hidden=false;
  const running=['running','stopping'].includes(j.state);
- show('state',j.review?'已转人工验收':stages[j.state]);show('meta',`${names[j.engine]} · ${j.root} · ${j.timeout}s · ${j.id}${j.parent?' · 重试自 '+j.parent:''}`);
+ const elapsed=j.state==='interrupted'?null:Math.max(0,(running?Date.now():Date.parse(j.end))-Date.parse(j.start));
+ show('state',j.review?'已转人工验收':stages[j.state]);show('meta',`执行耗时 ${Number.isFinite(elapsed)?(elapsed/1000).toFixed(2)+' 秒':'未知'} · ${names[j.engine]} · ${j.root} · 超时 ${j.timeout}s · ${j.id}${j.parent?' · 重试自 '+j.parent:''}`);
  show('spec',j.prompt+'\n'+j.criteria);show('log',[(j.issues||[]).join('\n'),j.log].filter(Boolean).join('\n')||'暂无进程日志');show('output',j.output||'暂无标准输出');
- el('stop').hidden=!running;el('retry').hidden=running||j.state==='finished';el('acceptBox').hidden=j.state!=='finished'||!!j.review;
+ el('stop').hidden=!running;el('retry').hidden=!!j.graph||running||j.state==='finished';el('acceptBox').hidden=!!j.graph||j.state!=='finished'||!!j.review;
  if(changed)el('summary').value='';el('review').hidden=!j.review;if(j.review)el('review').href=j.review;
 }
 async function refresh(id){

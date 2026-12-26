@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>成本与效率 · Review Desk</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/insights.css">
+</head><body><header></header>
+<main>
+  <div class="heading"><div><small>REVIEW DESK　 /　 3.3.0-BETA.1</small><h1>成本与效率</h1></div>
+    <div class="filters"><label for="scope">项目</label><select id="scope"></select><button id="refresh">刷新</button><button id="download">导出明细</button></div>
+  </div>
+  <div id="notice" role="status"></div>
+  <section class="totals" id="totals" aria-label="累计概览"></section>
+  <div class="duo">
+    <article class="budget"><div class="line"><h2>Token 预算</h2><span id="budgetTag" class="pill"></span></div>
+      <div id="overview"></div>
+      <form id="limits" hidden>
+        <div class="inputs"><label>项目累计上限<input type="number" min="0" max="1000000000000" step="1" id="cap" placeholder="不限，0 表示暂停"></label>
+          <label>单次输出上限<input type="number" id="maxOutput" min="1" max="1000000" step="1" placeholder="按预算自动分配"></label></div>
+        <button class="primary">保存预算</button>
+      </form>
+      <p class="fine">累计额度不按月重置。留空取消对应限制。启用项目上限后，发出前预留输入和输出，回执后结算；未知用量需核对后再发。任一限制开启时不派发无法限额的外部 CLI。</p>
+      <details><summary>预算能保证不超支吗？</summary><p>不能替代服务商的硬限额。输入按消息 UTF-8 字节和开销保守估算，实际取决于模型。仅设累计上限时，每次最多预留 4,096 输出 Token。超出预估或服务商忽略限制时如实记账，余额耗尽后拒绝下一次调用。新设置不终止已发出的请求。</p></details>
+    </article>
+    <article><div class="line"><h2>任务效率</h2><a id="tasks" href="/tasks">查看任务 →</a></div>
+      <div id="performance"></div>
+      <div id="kpis"></div>
+      <p class="fine">进程退出不代表验收通过。一次通过率只统计已有人工提交的首轮任务，不计重试、返工和待审。执行耗时不含人工等待，重启中断不计入均值。</p>
+    </article>
+  </div>
+  <article class="rates"><details id="pricePane"><summary>模型单价　<span>按供应商和模型 ID 共享 · 人民币 / 百万 Token</span></summary>
+    <form id="prices"><div class="inputs"><label>供应商 / 模型<select id="profile"></select></label><label>输入单价<input id="inRate" type="number" min="0" max="1000000" step="any" placeholder="未设置"></label><label>输出单价<input id="outRate" type="number" min="0" max="1000000" step="any" placeholder="未设置"></label><button class="primary">保存单价</button></div></form>
+    <p class="fine" id="priceHelp">两个价格同时留空表示取消计价，填 0 表示免费。新价格仅用于后续调用；按输入输出分开估算，不含缓存折扣、阶梯或额外费用，以供应商账单为准。</p>
+    <p id="noModels" hidden>请先在 <a href="/#!ai">AI 工作区</a> 保存模型，再填写单价。</p>
+  </details></article>
+  <article class="ledger"><div class="line"><div class="switch"><button aria-pressed="true" id="calls">用量账本</button><button aria-pressed="false" id="jobs">执行明细</button></div><span class="fine" id="asof"></span></div>
+    <div id="group"></div><p id="note" class="fine"></p><div class="scroll"><table><thead id="thead"></thead><tbody id="list"></tbody></table></div><div id="empty"></div><button id="more" hidden>加载更多</button>
+  </article>
+</main>
+<dialog id="fix"><h2>按账单补录</h2><p id="fixTarget"></p><form id="resolve"><div class="inputs">
+  <label>输入 Token<input type="number" required min="0" step="1" id="manualIn"></label><label>输出 Token<input type="number" required min="0" step="1" id="manualOut"></label></div>
+  <div class="inputs" id="manualRate"><label>输入单价（可选）<input type="number" min="0" step="any" id="rateA"></label><label>输出单价（可选）<input type="number" min="0" step="any" id="rateB"></label></div>
+  <p class="fine">单价为人民币 / 百万 Token。请以供应商账单为准，确认未扣量才填 0；用量不明时请取消。补录会结算项目额度，提交后不能改写。</p>
+  <p role="alert" id="fixError"></p><div class="line"><button id="cancel" type="button">取消</button><button class="primary">确认并记账</button></div></form></dialog>
+<script type="module" src="/insights.mjs"></script></body></html>

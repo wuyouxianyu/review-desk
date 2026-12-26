@@ -3,9 +3,9 @@
 默认只启用 demo，模拟进程不分析工程。真实适配器是实验功能，未用付费账户联调。需自行安装、登录并指定可信的原生程序绝对路径。Windows 只接受 .exe，不能传脚本、命令串或额外参数。可选配置示例（PowerShell，路径需替换）：
 
 ```powershell
-$env:DESK30_ROOTS='C:\Examples\ProjectA;C:\Examples\ProjectB'
-$env:DESK30_CODEX='C:\Tools\codex.exe'
-$env:DESK30_CLAUDE='C:\Tools\claude.exe'
+$env:DESK33_ROOTS='C:\Examples\ProjectA;C:\Examples\ProjectB'
+$env:DESK33_CODEX='C:\Tools\codex.exe'
+$env:DESK33_CLAUDE='C:\Tools\claude.exe'
 node server.mjs
 ```
 
@@ -13,7 +13,7 @@ node server.mjs
 
 ## MCP 与 REST
 
-先启动服务。在你信任的 MCP 客户端中配置 stdio 程序 `node`，参数为 `mcp.mjs` 的绝对路径；默认端口 17330。不要把账户凭据写入示例。
+先启动服务。在你信任的 MCP 客户端中配置 stdio 程序 `node`，参数为 `mcp.mjs` 的绝对路径；默认端口 17333。不要把账户凭据写入示例。
 
 | 工具 | 接口 |
 |---|---|

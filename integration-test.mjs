@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {createReview} from './core.mjs';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const dir='test-'+randomBytes(8).toString('hex');mkdirSync(dir);
-const env={...process.env,DESK30_TEST_DIR:dir,DESK30_PORT:'19327'},origin='http://127.0.0.1:19327';
+const env={...process.env,DESK33_TEST_DIR:dir,DESK33_PORT:'19327'},origin='http://127.0.0.1:19327';
 const child=f=>spawn(process.execPath,[f],{env,stdio:['pipe','pipe','inherit']});
 const server=child('server.mjs'),mcp=child('mcp.mjs');
 const lines=createInterface({input:mcp.stdout})[Symbol.asyncIterator]();let i=0;

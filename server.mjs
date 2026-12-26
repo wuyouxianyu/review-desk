@@ -1,3 +1,5 @@
+import {knowledge} from './knowledge-store.mjs';
+import {metering} from './metering.mjs';
 import {extras} from './extras.mjs';
 import {dispatch} from './dispatch.mjs';
 import {external} from './external.mjs';
@@ -8,11 +10,14 @@ import {readFileSync, mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createReview, carry} from './core.mjs';
 
-const port=Number(process.env.DESK30_PORT || 17330);
+const port=Number(process.env.DESK33_PORT || 17333);
 if(!Number.isInteger(port)||port<1||port>65535) throw Error('端口无效');
 const host=`127.0.0.1:${port}`, origin=`http://${host}`;
 const files=new Map();
 for(const [url,path,type] of [
+  ['/graph','graph.html','text/html'],['/graph-ui.mjs','graph-ui.mjs','text/javascript'],['/graph.css','graph.css','text/css'],
+  ['/knowledge','knowledge.html','text/html'],['/knowledge-ui.mjs','knowledge-ui.mjs','text/javascript'],['/knowledge.css','knowledge.css','text/css'],['/knowledge-picker.mjs','knowledge-picker.mjs','text/javascript'],
+  ['/insights','insights.html','text/html'],['/insights.mjs','insights.mjs','text/javascript'],['/insights.css','insights.css','text/css'],
   ['/delivery-ui.mjs','delivery-ui.mjs','text/javascript'],
   ['/dashboard.mjs','dashboard.mjs','text/javascript'],['/theme.css','theme.css','text/css'],['/shell.mjs','shell.mjs','text/javascript'],
   ['/projects','projects.html','text/html'],['/projects.mjs','projects.mjs','text/javascript'],['/tasks','tasks.html','text/html'],['/tasks.mjs','tasks.mjs','text/javascript'],
@@ -21,7 +26,7 @@ for(const [url,path,type] of [
   ['/style.css','style.css','text/css'], ['/example.json','example.json','application/json']
 ]) files.set(url,[type,readFileSync(new URL(path,import.meta.url))]);
 
-const testDir=process.env.DESK30_TEST_DIR;
+const testDir=process.env.DESK33_TEST_DIR;
 if(testDir&&!/^test-[a-f0-9]{16}$/.test(testDir))throw Error('测试目录无效');
 const dir=new URL(`./${testDir||'data'}/`,import.meta.url);
 mkdirSync(dir,{recursive:true});
@@ -109,8 +114,12 @@ async function payload(req){
   if(!body||typeof body!=='object'||Array.isArray(body)) fail(400,'需要 JSON 对象');
   return body;
 }
-const tasks=dispatch({db,fail,transaction,create,testDir,lookup,list});
-const ai=workspace({db,lookup,transaction,create,fail});
+const meter=metering({db,transaction});
+const subscribers=new Set();
+function notify(){for(const client of subscribers)if(!client.destroyed&&!client.writableEnded){if(!client.write('data: updated\n\n'))client.end()}}
+const tasks=dispatch({db,fail,transaction,create,testDir,lookup,list,meter,notify});
+const library=knowledge({db,transaction});
+const ai=workspace({db,lookup,meter,library,transaction});
 files.set('/studio.mjs',['text/javascript',readFileSync(new URL('./studio.mjs',import.meta.url))]);
 const extra=extras({db,dir,lookup,transaction,fail,origin});
 const server=createServer(async(req,res)=>{
@@ -120,7 +129,7 @@ const server=createServer(async(req,res)=>{
   res.setHeader('Cross-Origin-Resource-Policy','same-origin');
   res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
   try{
-    const h=req.headers,path=req.url.replace(/^(\/(?:tasks)?)\?project=[a-zA-Z0-9][\w-]{0,63}$/,'$1'),write=req.method==='POST';
+    const h=req.headers,path=/^\/graph\?project=[a-zA-Z0-9][\w-]{0,63}(?:&source=[a-zA-Z0-9][\w-]{0,63})?$/.test(req.url)?'/graph':req.url.replace(/^(\/(?:tasks|insights|knowledge)?)\?project=[a-zA-Z0-9][\w-]{0,63}$/,'$1'),write=req.method==='POST';
     if(h.host!==host||(h.origin!==undefined&&h.origin!==origin)||
       (h['sec-fetch-site']&&!['same-origin','none'].includes(h['sec-fetch-site']))) fail(403,'拒绝非本地同源请求');
     if(!write&&req.method!=='GET') fail(405,'只支持 GET / POST');
@@ -131,12 +140,19 @@ const server=createServer(async(req,res)=>{
       return res.end(json(data));
     }
     if(write&&(!/^application\/json(?:;|$)/i.test(h['content-type']||'')||h['x-review-desk']!=='1'||(h['sec-fetch-site']&&!h.origin))) fail(403,'需要同源 JSON 写请求');
+    if(!write&&path==='/events'){
+      if(h.accept!=='text/event-stream'||subscribers.size>=64)fail(400,'请用本机工作台订阅');
+      res.setHeader('Content-Type','text/event-stream');res.write('data: connected\n\n');
+      subscribers.add(res);res.on('close',()=>subscribers.delete(res));return;
+    }
     if(!write&&files.has(path)){
       const [type,data]=files.get(path);
       res.setHeader('Content-Type',type+'; charset=utf-8');res.end(data);return;
     }
     if(write&&h.origin!==origin) fail(403,'需要本机来源');
     const body=write?await payload(req):null;
+    if(write&&path==='/internal/knowledge')return res.end(json(library.route(body)));
+    if(write&&path==='/internal/insights')return res.end(json(meter.route(body)));
     if(write&&path==='/internal/desk')return res.end(json(extra(body)));
     if(path==='/internal/tasks'){
       if(!write||h.origin!==origin)fail(403,'仅限本机工作台');
@@ -144,6 +160,7 @@ const server=createServer(async(req,res)=>{
     }
     if(path.startsWith('/api/ai/'))return await ai(path.slice(8),body,res);
     const result=write?transaction(()=>api(path,true,body)):api(path,false);
+    if(write&&path.endsWith('/submit')){const [, , ,p,r]=path.split('/');tasks.submitted(p,r)}
     res.end(json(result));
   }catch(e){
     if(res.headersSent)return res.destroy();
@@ -157,6 +174,7 @@ server.on('error',e=>{
   process.exitCode=1;
 });
 server.listen(port,'127.0.0.1',async()=>{
+  meter.recover();
   tasks.recover();
   console.log('审核工作台 '+origin+'/');
   if(process.platform==='win32'&&process.argv.includes('--open')){

@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright,expect
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 d='test-'+secrets.token_hex(8);os.mkdir(d)
 base='http://127.0.0.1:19335'; project='river'
-p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK30_TEST_DIR=d,DESK30_PORT='19335'),stdout=subprocess.PIPE)
+p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK33_TEST_DIR=d,DESK33_PORT='19335'),stdout=subprocess.PIPE)
 try:
  assert p.stdout.readline()
  with sync_playwright() as pw:
