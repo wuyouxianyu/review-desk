@@ -8,7 +8,7 @@ import {knowledge} from './knowledge-store.mjs';
 
 const name='test-'+randomBytes(8).toString('hex'),dir=join(import.meta.dirname,name);
 const src=join(dir,'backup.sqlite'),dest=join(dir,'desk.sqlite');
-const env={...process.env,DESK33_TEST_DIR:name};delete env.DESK33_PORT;
+const env={...process.env,DESK34_TEST_DIR:name};delete env.DESK34_PORT;
 const kb=['kb32_blobs','kb32_revs','kb32_briefs','kb32_snapshots','kb32_packets'];
 function withDb(file,fn){
  const db=new DatabaseSync(file);
@@ -70,7 +70,7 @@ try{
   for(const table of ['profiles','suppliers','rates31'])assert.equal(db.prepare(`SELECT * FROM ${table}`).get(),undefined);
   const ticket=JSON.parse(db.prepare('SELECT record FROM tickets').get().record);
   assert.equal(ticket.state,'halted');assert.match(ticket.note,/授权已失效/);
-  assert.equal(ticket.review,'http://127.0.0.1:17333/#p/job-j');
+  assert.equal(ticket.review,'http://127.0.0.1:17334/#p/job-j');
   assert.equal(JSON.parse(db.prepare('SELECT record FROM jobs').get().record).review,ticket.review);
  }));
  run(true,/拒绝覆盖/);

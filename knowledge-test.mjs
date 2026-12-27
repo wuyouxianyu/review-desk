@@ -14,7 +14,7 @@ for(const s of ['X\r\n\r\nY','\n# 章节\n\n'+'汉'.repeat(1799)+'🌱'.repeat(2
 }
 const dirs=[0,1].map(()=>'test-'+randomBytes(8).toString('hex'));
 for(const d of dirs)mkdirSync(d);
-const env={...process.env,DESK33_PORT:'19352',DESK33_TEST_DIR:dirs[0]};
+const env={...process.env,DESK34_PORT:'19352',DESK34_TEST_DIR:dirs[0]};
 const origin='http://127.0.0.1:19352',project='lab',bodies=[];
 const model=createServer(async(req,res)=>{
   let raw='';req.setEncoding('utf8');for await(const part of req)raw+=part;
@@ -113,7 +113,7 @@ try{
   for(const t of ['kb32_packets','kb32_revs','kb32_briefs','kb32_snapshots','kb32_blobs'])legacy.exec(`DROP TABLE ${t}`);
   legacy.prepare('INSERT INTO tickets VALUES(?,?)').run('old',JSON.stringify({id:'old',project,state:'queued',jobs:[]}));
   legacy.exec('PRAGMA wal_checkpoint(TRUNCATE)');legacy.close();const before=readFileSync(src);
-  env.DESK33_TEST_DIR=dirs[1];await start();await stop();
+  env.DESK34_TEST_DIR=dirs[1];await start();await stop();
   for(const [args,status] of [[[],0],[['--apply'],0],[['--apply'],1]]){
     const r=spawnSync(process.execPath,['migrate.mjs',src,...args],{env,encoding:'utf8'});assert.equal(r.status,status,r.stderr);if(status)assert.match(r.stderr,/拒绝覆盖/);
   }

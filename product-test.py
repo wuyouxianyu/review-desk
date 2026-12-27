@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 os.chdir(Path(__file__).parent)
 d='test-'+secrets.token_hex(8);os.mkdir(d);base='http://127.0.0.1:19336'
-env=dict(os.environ,DESK33_TEST_DIR=d,DESK33_PORT='19336',DESK33_FIXTURE='yes')
+env=dict(os.environ,DESK34_TEST_DIR=d,DESK34_PORT='19336',DESK34_FIXTURE='yes')
 def start():
  p=subprocess.Popen(['node','--import','./adapter-fixture.mjs','server.mjs'],env=env,stdout=subprocess.PIPE);assert p.stdout.readline();return p
 p=start()
@@ -30,13 +30,13 @@ try:
    assert info['state']=='finished' and ('mock-'+engine) in info['output'] and 'fixture-log' in info['log'],info
    task('accept',id=j,confirmed=True,summary=info['output']);url='/api/rounds/fixture'+engine+'/job-'+j;r=api(url);r['answers']['entries']={'C1':{'v':'keep','note':''}};api(url+'/draft',dict(version=r['version'],answers=r['answers']));api(url+'/submit',dict(version=r['version']+1));assert api(url)['submitted']
   print('PASS 375px all modules, mock adapters stdin/args/log/output -> submitted acceptance');b.close()
- p.terminate();p.wait();src=Path(d)/'legacy.sqlite';dst=Path(d)/'desk.sqlite';db=sqlite3.connect(dst);legacy=sqlite3.connect(src);db.backup(legacy);legacy.executescript('DROP TABLE kb32_packets; DROP TABLE kb32_revs; DROP TABLE kb32_briefs; DROP TABLE kb32_blobs; DROP TABLE kb32_snapshots; DROP TABLE tickets; DROP TABLE usage31; DROP TABLE limits31; DROP TABLE rates31;');legacy.commit();legacy.close();db.close();env['DESK33_TEST_DIR']='test-'+secrets.token_hex(8);os.mkdir(env['DESK33_TEST_DIR']);p=start();p.terminate();p.wait();before=hashlib.sha256(src.read_bytes()).digest()
+ p.terminate();p.wait();src=Path(d)/'legacy.sqlite';dst=Path(d)/'desk.sqlite';db=sqlite3.connect(dst);legacy=sqlite3.connect(src);db.backup(legacy);legacy.executescript('DROP TABLE kb32_packets; DROP TABLE kb32_revs; DROP TABLE kb32_briefs; DROP TABLE kb32_blobs; DROP TABLE kb32_snapshots; DROP TABLE tickets; DROP TABLE usage31; DROP TABLE limits31; DROP TABLE rates31;');legacy.commit();legacy.close();db.close();env['DESK34_TEST_DIR']='test-'+secrets.token_hex(8);os.mkdir(env['DESK34_TEST_DIR']);p=start();p.terminate();p.wait();before=hashlib.sha256(src.read_bytes()).digest()
  for args,ok in [([],True),(['--apply'],True),(['--apply'],False)]:
   r=subprocess.run(['node','migrate.mjs',str(src),*args],env=env,capture_output=True);assert (r.returncode==0)==ok,r.stderr
   if not ok:assert '拒绝覆盖'.encode() in r.stderr
- with sqlite3.connect(Path(env['DESK33_TEST_DIR'])/'desk.sqlite') as migrated:assert migrated.execute('SELECT data FROM evidence').fetchone()[0]==proof
+ with sqlite3.connect(Path(env['DESK34_TEST_DIR'])/'desk.sqlite') as migrated:assert migrated.execute('SELECT data FROM evidence').fetchone()[0]==proof
  migrated.close()
- assert before==hashlib.sha256(src.read_bytes()).digest();assert list(Path(env['DESK33_TEST_DIR']).glob('*.before-*'));print('PASS legacy schema preflight, apply, backup, source unchanged, conflict rejected')
+ assert before==hashlib.sha256(src.read_bytes()).digest();assert list(Path(env['DESK34_TEST_DIR']).glob('*.before-*'));print('PASS legacy schema preflight, apply, backup, source unchanged, conflict rejected')
 finally:
  p.terminate();p.wait()
- for path in {d,env['DESK33_TEST_DIR']}:shutil.rmtree(path)
+ for path in {d,env['DESK34_TEST_DIR']}:shutil.rmtree(path)

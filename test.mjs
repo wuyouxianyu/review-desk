@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {request} from 'node:http';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const dir='test-'+randomBytes(8).toString('hex');
-const env={...process.env,DESK33_PORT:'19320',DESK33_TEST_DIR:dir};
+const env={...process.env,DESK34_PORT:'19320',DESK34_TEST_DIR:dir};
 const base='http://127.0.0.1:19320', rounds='/api/rounds', path=rounds+'/river/r1';
 let service,browser,socket;
 async function start(){

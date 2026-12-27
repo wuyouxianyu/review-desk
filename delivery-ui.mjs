@@ -11,7 +11,7 @@ export function controls(project,call){
  };
 }
 export function queue(request){
- const div=document.createElement('article');div.id='deliveryPane';div.innerHTML='<small>DELIVERY / 3.3.0-beta.1</small><h2>交付队列</h2><p>活动工单与最近 50 条记录 · 按状态变化刷新</p><div id="tickets"></div><a href="/projects">从已提交方案创建排程 →</a>';
+ const div=document.createElement('article');div.id='deliveryPane';div.innerHTML='<small>DELIVERY / 3.4.0-dev.1</small><h2>交付队列</h2><p>活动工单与最近 50 条记录 · 按状态变化刷新</p><div id="tickets"></div><a href="/projects">从已提交方案创建排程 →</a>';
  document.querySelector('main .studio').before(div);
  const states={waiting:'等待前置验收',blocked:'上游未通过',queued:'排队中',running:'执行中',review:'等待证据与人工验收',done:'已逐项验收',manual:'需要人工处理',halted:'已暂停',cancelled:'已撤销'};
  let prev='';async function update(){try{

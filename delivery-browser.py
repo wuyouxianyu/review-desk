@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 os.chdir(Path(__file__).parent)
 d='test-'+secrets.token_hex(8);os.mkdir(d);base='http://127.0.0.1:19341'
-p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK33_TEST_DIR=d,DESK33_PORT='19341'),stdout=subprocess.PIPE)
+p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK34_TEST_DIR=d,DESK34_PORT='19341'),stdout=subprocess.PIPE)
 try:
  assert p.stdout.readline()
  with sync_playwright() as pw:

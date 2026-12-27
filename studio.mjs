@@ -1,3 +1,4 @@
+import {intentPanel} from './intent-ui.mjs';
 import {knowledgePicker} from './knowledge-picker.mjs';
 export async function studio({$,api,esc,main}){
   const [,project='work',source]=location.hash.split('/');
@@ -20,6 +21,7 @@ export async function studio({$,api,esc,main}){
     <div class="muted" id="target"></div>
     <p class="muted"><span id="balance"></span>　<a target="_blank" rel="noopener" href="/insights?project=${esc(project)}">预算与单价 ↗</a></p>
     <div id="history"></div>
+    <div id="ia" role="region" aria-label="意图对齐"></div>
     <div class="pair"><select id="mode" aria-label="任务"><option value="chat">讨论方案</option><option value="generate">生成全案与分批审核</option><option value="revise" ${submitted.length?'':'disabled'}>按已提交反馈修订</option></select><label id="origin">继承自<select id="from">${submitted.map(r=>`<option>${r.revision}</option>`).join('')}</select></label><label id="revision">新轮次<input id="rev" value="r${revision}"></label></div>
     <textarea id="prompt" rows="4" placeholder="描述你希望讨论的方案，或切换为生成全案…"></textarea>
     <details id="kbPicker"></details>
@@ -44,6 +46,7 @@ export async function studio({$,api,esc,main}){
   const value=s=>$(s).value,put=(s,t)=>$(s).textContent=t;
   const info=t=>put('#info',t),dialog=$('dialog');
   const picker=knowledgePicker({root:$('#kbPicker'),project,api,changed:manifest});
+  const alignment=intentPanel({root:$('#ia'),state,project,call,esc,changed:manifest,history});
   const files=[];
   const chosen=()=>files.filter((_,i)=>$('#f'+i)?.checked);
   const model=()=>state.profiles.find(x=>x.id===value('#models'));
@@ -56,16 +59,23 @@ export async function studio({$,api,esc,main}){
     try{balance(await api('/internal/insights',{action:'balance',project}))}catch{if($('#balance'))put('#balance','用量暂不可用')}
   }
   window.addEventListener('focus',updateBalance);
+  function answer(t){
+    const used=t.usedIntents?.length?'<details class="ia-record"><summary>当时引用的意图 · '+t.usedIntents.length+' 条</summary><ul>'+t.usedIntents.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'';
+    if(t.mode==='chat')return used+'<p>'+esc(t.text)+'</p>';
+    let title='';
+    try{const d=JSON.parse(t.text);title='<h3>'+esc(d.title)+'</h3><p>'+esc(d.lead)+'</p>'}catch{}
+    return used+title+'<details><summary>查看方案 JSON</summary><pre>'+esc(t.text)+'</pre></details>';
+  }
   function history(){
     put('#count',state.history.length);
-    $('#history').innerHTML=state.history.map(t=>`<div class="turn"><p>${esc(t.prompt)}</p><small>${esc(t.model)}</small> <span>${new Date(t.time).toLocaleString()} · ${esc(metrics(t))}</span>${t.reference?`<div class="kb-hint">引用 ${esc(t.reference.count)} 段 · ${esc(t.reference.sources.map(d=>d.name+' / '+d.version).join('、'))} · 减少 ${esc(t.reference.avoidedBytes)} B</div>`:''}${t.mode==='chat'?`<p>${esc(t.text)}</p>`:`<details><summary>查看方案 JSON</summary><pre>${esc(t.text)}</pre></details>`}</div>`).join('')||'<div class="welcome"><small>从一个问题开始</small><h2>先讨论，再把分歧拆成可审核的选择。</h2>设置模型 → 选材料 → 生成全案 → 人工提交 → 按反馈修订</div>';
+    $('#history').innerHTML=state.history.map(t=>`<div class="turn"><p>${esc(t.prompt)}</p><small>${esc(t.model)}</small> <span>${new Date(t.time).toLocaleString()} · ${t.demo?'本地示例 · 无模型调用':esc(metrics(t))}</span>${t.reference?`<div class="kb-hint">引用 ${esc(t.reference.count)} 段 · ${esc(t.reference.sources.map(d=>d.name+' / '+d.version).join('、'))} · 减少 ${esc(t.reference.avoidedBytes)} B</div>`:''}${answer(t)}</div>`).join('')||'<div class="welcome"><small>从一个问题开始</small><h2>先讨论，再把分歧拆成可审核的选择。</h2>设置模型 → 选材料 → 生成全案 → 人工提交 → 按反馈修订</div>';
     $('#history').scrollTop=$('#history').scrollHeight;
   }
   function manifest(){
     const m=model(),mode=value('#mode');
     $('#origin').hidden=mode!=='revise';$('#revision').hidden=mode==='chat';
     put('#target',m?label(m):'还没有模型。打开「模型设置」添加，或返回审核档案试用中文示例。');
-    put('#manifest',`将发送：项目 ${project}、项目指令、本次问题、${$('#past').checked?'全部历史问答':'不含历史'}、${chosen().map(x=>x.name).join(' / ')||'无附件'}`+picker.label()+(mode==='revise'?`、${value('#from')} 全案与已提交意见（含批注）`:'')+(mode!=='chat'?`。新轮次：${value('#rev')}`:''));
+    put('#manifest',`将发送：项目 ${project}、项目指令、本次问题、${$('#past').checked?'全部历史问答':'不含历史'}、${chosen().map(x=>x.name).join(' / ')||'无附件'}`+picker.label()+(mode==='revise'?`、${value('#from')} 全案与已提交意见（含批注）`:'')+(mode!=='chat'?`。新轮次：${value('#rev')}`:'')+alignment.label());
   }
   function options(active){
     const html=state.profiles.map(m=>`<option value="${m.id}">${esc(m.provider)} / ${esc(m.name)} · ${esc(m.model)}</option>`).join('');
@@ -178,10 +188,14 @@ export async function studio({$,api,esc,main}){
   if(source&&submitted.some(x=>x.revision===source)){
     $('#mode').value='revise';$('#from').value=source;$('#prompt').value='请按已提交意见修订，保持未涉及的条目不变，列清需要复审的取舍。';
   }
-  main.addEventListener('input',manifest);history();options();
+  main.addEventListener('input',manifest);history();alignment.draw();options();
   let controller,candidate;
+  let paused=[];
   function busy(active){
-    for(const el of main.querySelectorAll('button:not(#stop),input,select,textarea'))el.disabled=active;
+    if(active){
+      paused=Array.from(main.querySelectorAll('button:not(#stop):enabled,input:enabled,select:enabled,textarea:enabled'));
+      for(const el of paused)el.disabled=true;
+    }else{for(const el of paused)el.disabled=false;paused=[]}
     $('#stop').hidden=!active;
   }
   $('#stop').onclick=()=>controller?.abort();
@@ -194,13 +208,13 @@ export async function studio({$,api,esc,main}){
     if(!m)return $('#config').click();
     if(!test&&state.rules!==value('#rules'))return info('请先保存项目指令');
     if(!test&&!value('#prompt').trim())return info('请先写下本次要求');
-    let knowledge;
-    if(!test){try{knowledge=picker.value()}catch(e){return info(e.message)}}
+    let knowledge,intent;
+    if(!test){try{intent=alignment.request();knowledge=picker.value()}catch(e){return info(e.message)}}
     if(candidate&&!confirm('新请求会关闭当前预览，继续？'))return;
     if(!confirm(label(m)+'\n\n'+(test?'仅发送「只回复 OK」，可能产生费用。':$('#manifest').textContent)+'\n确认发送？'))return;
-    const request={id:m.id,stamp:m.stamp,supplier:m.supplier,providerStamp:m.providerStamp,confirmed:test,mode,project,...(test?{}:{knowledge,version:state.version,files:chosen(),history:$('#past').checked?state.history.length:0,prompt:value('#prompt'),revision:value('#rev'),from:value('#from')})};
+    const request={id:m.id,stamp:m.stamp,supplier:m.supplier,providerStamp:m.providerStamp,confirmed:test,mode,project,...(test?{}:{...intent,knowledge,version:state.version,files:chosen(),history:$('#past').checked?state.history.length:0,prompt:value('#prompt'),revision:value('#rev'),from:value('#from')})};
     controller=new AbortController();busy(true);candidate=null;$('#preview').hidden=true;
-    const output=$('#stream');output.hidden=test;output.textContent='';info('连接中…');
+    const output=$('#stream');output.hidden=test||!!intent?.align;output.textContent='';info('连接中…');
     try{
       const response=await fetch('/api/ai/run',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Desk':'1'},body:JSON.stringify(request),signal:controller.signal});
       if(!response.ok){const {error}=await response.json();if(knowledge&&response.status===409&&error.includes('预览'))picker.invalidate();throw Error(error)}
@@ -210,7 +224,7 @@ export async function studio({$,api,esc,main}){
         for(const line of lines){
           const event=JSON.parse(line);
           if(event.error)throw Error(event.error);
-          if(event.started)info('等待模型响应…');
+          if(event.started)info(intent?.align?'正在生成回答与意图复述…':'等待模型响应…');
           if(event.delta){output.append(event.delta);output.scrollTop=output.scrollHeight;info('正在接收…')}
           if(event.done)final=event;
         }
@@ -220,12 +234,15 @@ export async function studio({$,api,esc,main}){
       info((test?'连接正常 · ':'已完成 · ')+metrics(final));
       if(!test){
         if(knowledge)picker.clear();
-        state.history.push({prompt:request.prompt,text:output.textContent,model:m.model,mode,time:Date.now(),...final});history();$('#prompt').value='';
+        const {alignment:alignmentData,document:doc,...turn}=final;
+        state.history.push({prompt:request.prompt,text:output.textContent,model:m.model,mode,time:Date.now(),...turn});
+        history();alignment.receive(final);$('#prompt').value='';
+        if(intent.align)$('#history').scrollIntoView({block:'center'});
         if(final.document){
           const d=final.document;
           candidate={document:d,carry:mode==='revise'?request.from:undefined};
           put('#title',d.title);put('#lead',`${d.project} / ${d.revision} · ${d.batches.length} 批 · ${d.batches.flatMap(b=>b.items).length} 项${candidate.carry?' · 将继承 '+candidate.carry+' 的未变意见':' · 全部待审'}\n${d.lead}`);
-          output.textContent=JSON.stringify(d,null,2);output.scrollTop=0;$('#preview').hidden=false;
+          output.textContent=JSON.stringify(d,null,2);output.scrollTop=0;output.hidden=!!intent.align;$('#preview').hidden=false;
         }else output.hidden=true;
       }
     }catch(e){info(controller.signal.aborted?'已停止，未创建审核轮次':e.message);if(controller.signal.aborted)output.hidden=true}

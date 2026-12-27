@@ -7,7 +7,7 @@ import {valid} from './external.mjs';
 import assert from 'node:assert/strict';
 const [input,flag]=process.argv.slice(2);
 if(!input||(flag&&flag!=='--apply'))throw Error('node migrate.mjs 旧版备份.sqlite [--apply]');
-const test=process.env.DESK33_TEST_DIR||'';if(test&&!/^test-[a-f0-9]{16}$/.test(test))throw Error('测试目录无效');
+const test=process.env.DESK34_TEST_DIR||'';if(test&&!/^test-[a-f0-9]{16}$/.test(test))throw Error('测试目录无效');
 const dest=fileURLToPath(new URL(`./${test||'data'}/desk.sqlite`,import.meta.url));
 if(realpathSync(input)===realpathSync(dest))throw Error('源与目标不能相同');
 const from=new DatabaseSync(input,{readOnly:true}),to=new DatabaseSync(dest,{readOnly:!flag});
@@ -21,6 +21,9 @@ const knowledge={
 };
 function prefixed(db,prefix){return db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND lower(name) GLOB ?").all(prefix+'*').map(r=>r.name)}
 function checkDag(db,side){
+ for(const name of prefixed(db,'intent34_')){
+  if(db.prepare(`SELECT 1 FROM "${name.replaceAll('"','""')}" LIMIT 1`).get())throw Error(`${side}库包含意图记录，无法使用旧版迁移工具`);
+ }
  for(const name of prefixed(db,'dag33_')){
   if(db.prepare(`SELECT 1 FROM "${name.replaceAll('"','""')}" LIMIT 1`).get())throw Error(`${side}库包含 DAG 记录，已拒绝覆盖或混合`);
  }
@@ -46,7 +49,7 @@ try{
   console.log(name,rows[name].length);
  }
  for(const r of rows.rounds){const review=createReview(JSON.parse(r.document));if(r.project!==review.doc.project||r.revision!==review.doc.revision||!!r.submitted!==!!r.snapshot)throw Error('轮次不匹配');review.validate(JSON.parse(r.draft));if(r.snapshot)review.validate(JSON.parse(r.snapshot))}
- for(const r of rows.jobs){const job=JSON.parse(r.record);if(!valid(job.project)||!valid(job.id)||job.id!==r.id||['running','stopping'].includes(job.state))throw Error('旧任务未停止或格式错误');if(job.review)job.review=`http://127.0.0.1:${Number(process.env.DESK33_PORT||17333)}/#${job.project}/job-${job.id}`;r.record=JSON.stringify(job)}
+ for(const r of rows.jobs){const job=JSON.parse(r.record);if(!valid(job.project)||!valid(job.id)||job.id!==r.id||['running','stopping'].includes(job.state))throw Error('旧任务未停止或格式错误');if(job.review)job.review=`http://127.0.0.1:${Number(process.env.DESK34_PORT||17334)}/#${job.project}/job-${job.id}`;r.record=JSON.stringify(job)}
  for(const r of rows.limits31)if(!valid(r.project)||r.cap!==null&&r.cap<0||r.maxOutput!==null&&r.maxOutput<1)throw Error('预算无效');
  for(const r of rows.usage31)if(!valid(r.project)||r.reserved!==0||r.state==='running')throw Error('旧账本仍有在途请求，请先停止并结算');
  const jobs=new Map(rows.jobs.map(r=>[r.id,JSON.parse(r.record)]));

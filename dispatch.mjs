@@ -12,8 +12,8 @@ function approved(path,folder=false){
 }
 export function dispatch({db,fail,transaction,create,testDir,lookup,list,meter,notify}){
  const isolated=testDir&&!globalThis[Symbol.for('desk.fixture')];
- const roots=isolated?[]:[...new Set((process.env.DESK33_ROOTS||'').split(delimiter).map(x=>approved(x,true)).filter(Boolean))];
- const adapters={demo:[process.execPath,[join(here,'demo-worker.mjs')]],codex:[approved(process.env.DESK33_CODEX),['exec','--sandbox','read-only','--skip-git-repo-check','--ephemeral','-']],claude:[approved(process.env.DESK33_CLAUDE),['-p','--tools','','--permission-mode','dontAsk','--no-session-persistence','--output-format','text']]};
+ const roots=isolated?[]:[...new Set((process.env.DESK34_ROOTS||'').split(delimiter).map(x=>approved(x,true)).filter(Boolean))];
+ const adapters={demo:[process.execPath,[join(here,'demo-worker.mjs')]],codex:[approved(process.env.DESK34_CODEX),['exec','--sandbox','read-only','--skip-git-repo-check','--ephemeral','-']],claude:[approved(process.env.DESK34_CLAUDE),['-p','--tools','','--permission-mode','dontAsk','--no-session-persistence','--output-format','text']]};
  const engines=Object.keys(adapters).filter(k=>k==='demo'||(!isolated&&roots.length&&adapters[k][0]));
  db.exec('CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, record TEXT NOT NULL)');
  const flow=workflow({db,fail,lookup,list});

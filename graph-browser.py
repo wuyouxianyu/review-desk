@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 os.chdir(Path(__file__).parent)
 d='test-'+secrets.token_hex(8);base='http://127.0.0.1:19362'
-p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK33_TEST_DIR=d,DESK33_PORT='19362'),stdout=subprocess.PIPE)
+p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK34_TEST_DIR=d,DESK34_PORT='19362'),stdout=subprocess.PIPE)
 try:
     assert p.stdout.readline()
     with sync_playwright() as pw:
@@ -27,7 +27,7 @@ try:
         assert 'graphSchedule' not in calls
         page.click('#preview');page.check('#confirmed');page.click('#schedule');n=lambda id:page.locator('#liveDag [data-id="'+id+'"]')
         expect(n('A1')).to_have_attribute('data-state','review',timeout=13000);expect(n('A2')).to_contain_text('等待资源');expect(n('B1')).to_have_attribute('data-state','waiting');expect(page.locator('#editor')).not_to_be_visible()
-        if os.getenv('DESK33_CAPTURE')=='yes':
+        if os.getenv('DESK34_CAPTURE')=='yes':
             page.evaluate('window.scrollTo(0,0)');page.screenshot(path='inspect33.png',full_page=True)
         count=len(calls);page.wait_for_timeout(1700);assert len(calls)==count,('idle polling',calls)
         link=n('A1').locator('a[href*="job-"]').get_attribute('href');revision=link.split('/')[-1]

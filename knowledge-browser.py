@@ -16,7 +16,7 @@ class LocalModel(BaseHTTPRequestHandler):
         self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(resp).encode())
 mock=ThreadingHTTPServer(('127.0.0.1',0),LocalModel)
 threading.Thread(target=mock.serve_forever,daemon=True).start()
-p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK33_TEST_DIR=d,DESK33_PORT='19353'),stdout=subprocess.PIPE)
+p=subprocess.Popen(['node','server.mjs'],env=dict(os.environ,DESK34_TEST_DIR=d,DESK34_PORT='19353'),stdout=subprocess.PIPE)
 try:
     assert p.stdout.readline()
     with sync_playwright() as pw:
@@ -36,7 +36,7 @@ try:
         t.click('#edit');t.fill('#text',raw.replace('只在本地预览。','新版本只交付测试包。'));t.click('#save');expect(t.locator('#delta')).to_contain_text('1 段未变，1 段新增或变化');expect(first.locator('summary')).to_contain_text('人工授权')
         t.select_option('#versions','1');expect(t.locator('#blocks')).to_contain_text('只在本地预览');expect(t.locator('#edit')).not_to_be_visible()
         t.select_option('#versions','2');expect(t.locator('#edit')).to_be_visible();t.fill('#query','人工授权');t.click('#searchForm button');expect(t.locator('#sources .kb-source')).to_have_count(1);t.click('#sources .kb-source')
-        if os.getenv('DESK33_CAPTURE')=='yes':t.screenshot(path='inspect32.png',full_page=True)
+        if os.getenv('DESK34_CAPTURE')=='yes':t.screenshot(path='inspect32.png',full_page=True)
         t.click('#toAI');t.click('#kbPicker summary');t.check('#kbChoices .kb-row input');t.fill('#prompt','检查发布要求');t.click('#run');expect(t.locator('#info')).to_contain_text('未确认');assert not requests
         t.click('#kbPreview');expect(t.locator('#kbBytes')).to_contain_text('1 段摘要 + 1 段原文');expect(t.locator('#kbText')).to_contain_text('人工授权后才能发布');expect(t.locator('#kbText')).not_to_contain_text('保存所有日志')
         t.click('#kbApprove');expect(t.locator('#manifest')).to_contain_text('知识引用');t.click('#run');expect(t.locator('#history')).to_contain_text('已检查本地样本');expect(t.locator('#kbState')).to_have_text('本次不引用')

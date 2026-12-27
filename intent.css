@@ -1,0 +1,33 @@
+/* The answer remains primary. Alignment is an optional second reading. */
+.studio #ia { --ia-accent:#14695e; --ia-ink:#263f50; margin:14px 0 24px; border:1px solid #c6ded9; border-radius:14px; padding:15px 18px; background:#f4faf9; color:var(--ia-ink); overflow-wrap:anywhere; }
+#ia .ia-line,#ia .ia-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+#ia .ia-line { justify-content:space-between; }
+#ia .ia-line>label { font-weight:650; font-size:15px; margin:0; }
+#ia .ia-line>label input { margin:0 7px 0 0; vertical-align:middle; }
+#ia .ia-line a,#ia .ia-line span,#ia .ia-help,#ia #iaStatus { font-size:13px; }
+#ia #iaStatus:not(:empty) { margin:10px 0 4px; color:#814514; }
+#ia .ia-help { color:#50646b; margin:8px 0 0; }
+#ia .ia-heading { margin:12px 0 4px; border-top:1px solid #d5e6e1; padding-top:12px; }
+#ia #iaTurn { font-size:13px; padding:5px 8px; width:auto; max-width:min(310px,100%); }
+#ia .ia-list { margin-top:10px; display:grid; gap:8px; }
+#ia .ia-card { padding:12px 14px; min-width:0; background:#fff; border:1px solid #dce8e5; border-radius:10px; }
+#ia .ia-card b { color:#1b6a59; font-size:12px; }
+#ia [data-kind=inferred] b { color:#974c1b; }
+#ia [data-kind=question] b { color:#48569a; }
+#ia .ia-card p { margin:4px 0 8px; line-height:1.6; white-space:pre-wrap; }
+#ia .ia-original { font-size:13px; color:#647480; }
+#ia .ia-card .ia-fixed { border-left:3px solid var(--ia-accent); padding-left:10px; color:#125d51; }
+#ia button { padding:5px 11px; font:inherit; font-size:13px; border-radius:7px; margin:0; line-height:1.55; }
+#ia .ia-edit,#ia .ia-use { color:var(--ia-accent); background:#edf8f4; border-color:#c6ddd6; font-weight:600; }
+#ia .ia-use { background:#17675d; color:#fff; }
+#ia button:hover { border-color:#287969; }
+#ia :is(button,select,summary,textarea,input,a):focus-visible { outline:3px solid #34908b; outline-offset:2px; }
+#ia details { margin-top:10px; padding:10px 12px; background:#e5f1ef; }
+#ia .ia-option { display:flex; gap:8px; align-items:baseline; white-space:pre-wrap; }
+#ia .ia-option input { flex:none; }
+#iaOptions { max-height:250px; overflow:auto; }
+#iaPreview { background:white; border-radius:10px; padding:10px 14px; margin-top:10px; font-size:14px; }
+#iaPreview ul { padding-left:20px; margin:7px 0; white-space:pre-wrap; }
+.studio #manifest,.studio .turn>p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.studio .turn .ia-record { padding:8px 12px; background:#eef3f7; color:#34556b; font-size:13px; margin:6px 0; }
+@media(max-width:600px){.studio #ia{padding:12px} #ia .ia-card{padding:10px} #ia button{min-height:36px} #ia .ia-actions{gap:6px} .studio .canvas{order:-1} .studio:has(#ia)>section{grid-row:1}}

@@ -1,13 +1,13 @@
 {
   "name": "review-desk",
-  "version": "3.3.0-beta.1",
+  "version": "3.4.0-dev.1",
   "private": true,
   "license": "Apache-2.0",
   "description": "Local-first human decisions, evidence review and bounded agent rework",
   "engines": {"node": ">=24"},
   "scripts": {
     "start": "node server.mjs",
-    "test": "node integration-test.mjs && node mock-test.mjs && node delivery-test.mjs && node efficiency-test.mjs && node metering-test.mjs && node knowledge-test.mjs && node migrate32-test.mjs && node graph-test.mjs && node scheduler-test.mjs",
-    "test:browser": "node test.mjs && python -X utf8 tasks-test.py && python -X utf8 workflow-test.py && python -X utf8 product-test.py && python -X utf8 delivery-browser.py && python -X utf8 insights-test.py && python -X utf8 knowledge-browser.py && python -X utf8 graph-browser.py"
+    "test": "node integration-test.mjs && node mock-test.mjs && node delivery-test.mjs && node efficiency-test.mjs && node metering-test.mjs && node knowledge-test.mjs && node migrate32-test.mjs && node graph-test.mjs && node scheduler-test.mjs && node intent-test.mjs",
+    "test:browser": "node test.mjs && python -X utf8 tasks-test.py && python -X utf8 workflow-test.py && python -X utf8 product-test.py && python -X utf8 delivery-browser.py && python -X utf8 insights-test.py && python -X utf8 knowledge-browser.py && python -X utf8 graph-browser.py && python -X utf8 intent-browser.py"
   }
 }

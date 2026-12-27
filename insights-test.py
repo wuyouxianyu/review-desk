@@ -18,7 +18,7 @@ class Model(BaseHTTPRequestHandler):
 mock=ThreadingHTTPServer(('127.0.0.1',0),Model)
 threading.Thread(target=mock.serve_forever,daemon=True).start()
 dirs=['test-'+secrets.token_hex(8) for _ in range(2)]
-env=dict(os.environ,DESK33_PORT='19342',DESK33_TEST_DIR=dirs[0]);proc=None
+env=dict(os.environ,DESK34_PORT='19342',DESK34_TEST_DIR=dirs[0]);proc=None
 
 def start():
     global proc
@@ -44,14 +44,14 @@ try:
         t.click('#list button');t.fill('#manualIn','130');t.fill('#manualOut','40');t.click('#resolve .primary');expect(t.locator('#overview')).to_contain_text('可用 630');expect(t.locator('#list')).to_contain_text('人工补录');expect(t.locator('#totals')).to_contain_text('0.0032')
         with t.expect_download() as down:t.click('#download')
         report=json.loads(Path(down.value.path()).read_text(encoding='utf8'));assert report['totals']['used']==370 and report['budget']['held']==0;assert 'profiles' not in report and 'realistic offline fixture' not in str(report)
-        if os.getenv('DESK33_CAPTURE')=='yes':t.screenshot(path='check-insights.png',full_page=True)
+        if os.getenv('DESK34_CAPTURE')=='yes':t.screenshot(path='check-insights.png',full_page=True)
         t.click('#jobs');expect(t.locator('#empty')).to_contain_text('免费模拟');t.click('#calls');t.set_viewport_size({'width':375,'height':812});assert t.evaluate('document.documentElement.scrollWidth-innerWidth')==0
         assert not errors,errors;browser.close()
     print('PASS insights: price, usage, balance, missing receipts, blocked requests, reconciliation, export, mobile')
     stop();src=Path(dirs[0])/'old30.sqlite';db=sqlite3.connect(Path(dirs[0])/'desk.sqlite');old=sqlite3.connect(src);db.backup(old);db.close()
     old.executescript('DROP TABLE kb32_packets; DROP TABLE kb32_revs; DROP TABLE kb32_briefs; DROP TABLE kb32_blobs; DROP TABLE kb32_snapshots; DROP TABLE usage31; DROP TABLE rates31; DROP TABLE limits31;')
     old.execute('INSERT INTO tickets VALUES(?,?)',('demo',json.dumps(dict(id='demo',jobs=[],state='queued',project='work'))));old.commit();old.close()
-    before=src.read_bytes();env['DESK33_TEST_DIR']=dirs[1];start();stop()
+    before=src.read_bytes();env['DESK34_TEST_DIR']=dirs[1];start();stop()
     for args in [[],['--apply']]:subprocess.run(['node','migrate.mjs',str(src),*args],env=env,capture_output=True,check=True)
     assert src.read_bytes()==before
     dst=sqlite3.connect(Path(dirs[1])/'desk.sqlite');assert json.loads(dst.execute('SELECT record FROM tickets').fetchone()[0])['state']=='halted'

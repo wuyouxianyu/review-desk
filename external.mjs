@@ -22,7 +22,7 @@ function spec(origin){
   else op.parameters=Object.keys(schema.properties).map(name=>({name,in:'path',required:true,schema:id}));
   (paths[path]??={})[verb.toLowerCase()]=op;
  }
- return {openapi:'3.1.0',info:{title:'Review Desk Local',version:'3.3.0-beta.1'},servers:[{url:origin+'/api/v1'}],paths};
+ return {openapi:'3.1.0',info:{title:'Review Desk Local',version:'3.4.0-dev.1'},servers:[{url:origin+'/api/v1'}],paths};
 }
 export function external({path,write,body,origin,api,list,lookup,transaction,create,fail,res}){
  if(path==='/openapi.json'&&!write)return spec(origin);

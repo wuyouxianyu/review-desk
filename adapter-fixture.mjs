@@ -4,10 +4,10 @@ import {syncBuiltinESMExports} from 'node:module';
 import {realpathSync} from 'node:fs';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
-if(!/^test-[a-f0-9]{16}$/.test(process.env.DESK33_TEST_DIR||'')||process.env.DESK33_FIXTURE!=='yes')throw Error('仅限隔离测试');
-const dir=realpathSync(resolve(process.env.DESK33_TEST_DIR));
+if(!/^test-[a-f0-9]{16}$/.test(process.env.DESK34_TEST_DIR||'')||process.env.DESK34_FIXTURE!=='yes')throw Error('仅限隔离测试');
+const dir=realpathSync(resolve(process.env.DESK34_TEST_DIR));
 globalThis[Symbol.for('desk.fixture')]=true;
-process.env.DESK33_ROOTS=dir;process.env.DESK33_CODEX=process.env.DESK33_CLAUDE=process.execPath;
+process.env.DESK34_ROOTS=dir;process.env.DESK34_CODEX=process.env.DESK34_CLAUDE=process.execPath;
 const spawn=cp.spawn;
 cp.spawn=(exe,args,opts)=>{
  assert.equal(realpathSync(exe),realpathSync(process.execPath));assert.equal(opts.cwd,dir);assert.equal(opts.shell,false);

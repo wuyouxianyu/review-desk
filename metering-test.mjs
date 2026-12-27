@@ -37,7 +37,7 @@ const upstream=createServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(body));
 });
 async function start(){
-  proc=spawn(process.execPath,['server.mjs'],{env:{...process.env,DESK33_PORT:'19341',DESK33_TEST_DIR:dir},stdio:['ignore','pipe','inherit']});
+  proc=spawn(process.execPath,['server.mjs'],{env:{...process.env,DESK34_PORT:'19341',DESK34_TEST_DIR:dir},stdio:['ignore','pipe','inherit']});
   await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{if(!proc.killed)throw Error('server failed')})]);
 }
 async function stop(){if(proc?.exitCode===null&&!proc.killed){proc.kill();await once(proc,'exit')}}

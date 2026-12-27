@@ -10,11 +10,12 @@ import {readFileSync, mkdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createReview, carry} from './core.mjs';
 
-const port=Number(process.env.DESK33_PORT || 17333);
+const port=Number(process.env.DESK34_PORT || 17334);
 if(!Number.isInteger(port)||port<1||port>65535) throw Error('端口无效');
 const host=`127.0.0.1:${port}`, origin=`http://${host}`;
 const files=new Map();
 for(const [url,path,type] of [
+  ['/intent-ui.mjs','intent-ui.mjs','text/javascript'],['/intent.css','intent.css','text/css'],
   ['/graph','graph.html','text/html'],['/graph-ui.mjs','graph-ui.mjs','text/javascript'],['/graph.css','graph.css','text/css'],
   ['/knowledge','knowledge.html','text/html'],['/knowledge-ui.mjs','knowledge-ui.mjs','text/javascript'],['/knowledge.css','knowledge.css','text/css'],['/knowledge-picker.mjs','knowledge-picker.mjs','text/javascript'],
   ['/insights','insights.html','text/html'],['/insights.mjs','insights.mjs','text/javascript'],['/insights.css','insights.css','text/css'],
@@ -26,7 +27,7 @@ for(const [url,path,type] of [
   ['/style.css','style.css','text/css'], ['/example.json','example.json','application/json']
 ]) files.set(url,[type,readFileSync(new URL(path,import.meta.url))]);
 
-const testDir=process.env.DESK33_TEST_DIR;
+const testDir=process.env.DESK34_TEST_DIR;
 if(testDir&&!/^test-[a-f0-9]{16}$/.test(testDir))throw Error('测试目录无效');
 const dir=new URL(`./${testDir||'data'}/`,import.meta.url);
 mkdirSync(dir,{recursive:true});

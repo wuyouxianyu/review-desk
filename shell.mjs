@@ -8,7 +8,7 @@ const menu=document.createElement('div');menu.className='menu';head.append(menu)
 const tag=document.createElement('span');tag.id='context';head.append(tag);if(status)head.append(status);
 export function context(p){
  p=valid(p)?p:'';if(p)sessionStorage.setItem('desk-project',p);
- tag.textContent=p?'项目 · '+p:'本机 · 3.3.0-beta.1';menu.replaceChildren();
+ tag.textContent=p?'项目 · '+p:'本机 · 3.4.0-dev.1';menu.replaceChildren();
  const urls=['/projects'+(p?'#'+p:''),'/#!ai'+(p?'/'+p:''),'/' +(p?'?project='+p:''),'/tasks'+(p?'?project='+p:''),'/integrations','/insights'+(p?'?project='+p:''),'/knowledge?project='+(p||'work'),'/graph?project='+(p||'work')];
  ['项目总览','AI 工作区','审核档案','任务与交付','外部接入','成本与效率','项目知识库','任务编排'].forEach((s,i)=>{const a=link(menu,s,urls[i]);if(i===group)a.setAttribute('aria-current','page')});
 }

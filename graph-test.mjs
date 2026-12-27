@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const dir='test-'+randomBytes(8).toString('hex'),base='http://127.0.0.1:19361';let proc;
-async function start(){proc=spawn(process.execPath,['server.mjs'],{stdio:['ignore','pipe','inherit'],env:{...process.env,DESK33_TEST_DIR:dir,DESK33_PORT:'19361'}});await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(([code])=>{if(code)throw Error('server exit')})])}
+async function start(){proc=spawn(process.execPath,['server.mjs'],{stdio:['ignore','pipe','inherit'],env:{...process.env,DESK34_TEST_DIR:dir,DESK34_PORT:'19361'}});await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(([code])=>{if(code)throw Error('server exit')})])}
 async function stop(){if(proc.exitCode===null&&!proc.killed){proc.kill();await once(proc,'exit')}}
 async function api(path,body,status=200){const r=await fetch(base+path,{method:body?'POST':'GET',headers:{origin:base,'x-review-desk':'1','Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();assert.equal(r.status,status,JSON.stringify(data).slice(0,480));return data}
 const task=(action,data={},status)=>api('/internal/tasks',{action,...data},status);
